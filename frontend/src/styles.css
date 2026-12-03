@@ -61,3 +61,13 @@
   .metric-top{font-size:12px}
   .metric-foot,.overview-foot,.page-footer{font-size:11px}
 }
+
+.screen-recorder{display:flex;align-items:center;gap:8px;position:relative}
+.record-button,.record-download{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border:1px solid #e4e9e4;border-radius:6px;background:#fff;color:#4e6352;font:600 12px 'DM Sans',sans-serif;text-decoration:none;white-space:nowrap}
+.record-button:hover,.record-download:hover{background:#f5f8f5}
+.record-button>svg{color:#c4514b}
+.record-button.recording{border-color:#f0cbc8;color:#a7433e;background:#fff8f7}
+.record-button.recording>svg{color:#bd4d47}
+.record-download{color:#386b49}
+.record-error{position:absolute;top:40px;right:0;z-index:30;min-width:230px;max-width:330px;padding:9px 11px;border:1px solid #f0d7d3;border-radius:6px;background:#fff8f7;color:#a1433d;font-size:12px;box-shadow:0 4px 16px #18231c18}
+@media(max-width:680px){.top-actions{gap:6px}.record-button,.record-download{height:29px;padding:0 7px;font-size:11px}.record-button>svg,.record-download>svg{width:12px}.record-error{right:-40px;max-width:270px}}

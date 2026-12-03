@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import {
   Activity, ArrowDown, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, BarChart3,
   Bell, Check, ChevronLeft, ChevronRight, CircleAlert, Clock3, FileCheck2, FileText,
-  Filter, Home, Inbox, Layers3, LoaderCircle, Menu, Search, ShieldCheck, Sparkles,
+  Filter, Home, Inbox, Layers3, LoaderCircle, Menu, Search, ShieldCheck, Sparkles, Circle, Square, Download,
   Upload, Users, X,
 } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -93,7 +93,7 @@ export default function App() {
     </aside>
     {mobileMenu&&<div className="mobile-scrim" onClick={()=>setMobileMenu(false)}/>}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)}><Menu size={20}/></button><div className="breadcrumb"><span>Northstar Labs</span><ChevronRight size={14}/><b>{titles[page].title}</b></div><div className="top-actions"><span className="environment-pill"><i/> DEMO ENVIRONMENT</span><button className="icon-button" title="Open review queue" aria-label="Open review queue" onClick={()=>nav('review')}><Bell size={17}/>{(dashboard?.needs_review??0)>0&&<i className="notification-dot"/>}</button><div className="top-avatar">AR</div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)}><Menu size={20}/></button><div className="breadcrumb"><span>Northstar Labs</span><ChevronRight size={14}/><b>{titles[page].title}</b></div><div className="top-actions"><ScreenRecorder/><span className="environment-pill"><i/> DEMO ENVIRONMENT</span><button className="icon-button" title="Open review queue" aria-label="Open review queue" onClick={()=>nav('review')}><Bell size={17}/>{(dashboard?.needs_review??0)>0&&<i className="notification-dot"/>}</button><div className="top-avatar">AR</div></div></header>
       <div className="content-area">
         <div className="page-heading"><div><div className="eyebrow">FINANCE OPERATIONS <span>/</span> {titles[page].title.toUpperCase()}</div><h1>{titles[page].title}</h1><p>{titles[page].subtitle}</p></div>{page!=='upload'&&<button className="button button-primary" onClick={()=>nav('upload')}><Upload size={16}/>Upload invoice</button>}</div>
         {page==='overview'&&<Overview data={dashboard} onOpen={showDetail} onGo={nav}/>}
@@ -105,6 +105,62 @@ export default function App() {
     </main>
     {selected!==null&&<InvoiceModal invoice={detail} loading={!detail} onClose={()=>setSelected(null)} onChanged={()=>{setRefreshKey(key=>key+1);setSelected(selected)}}/>}
   </div>
+}
+
+function ScreenRecorder(){
+ const recorder=useRef<MediaRecorder|null>(null)
+ const streams=useRef<MediaStream[]>([])
+ const chunks=useRef<Blob[]>([])
+ const [recording,setRecording]=useState(false)
+ const [downloadUrl,setDownloadUrl]=useState('')
+ const [error,setError]=useState('')
+
+ useEffect(()=>()=>{
+  streams.current.forEach(stream=>stream.getTracks().forEach(track=>track.stop()))
+  if(downloadUrl)URL.revokeObjectURL(downloadUrl)
+ },[downloadUrl])
+
+ const stop=()=>{if(recorder.current&&recorder.current.state!=='inactive')recorder.current.stop()}
+ const start=async()=>{
+  setError('');setDownloadUrl(current=>{if(current)URL.revokeObjectURL(current);return ''})
+  if(!navigator.mediaDevices?.getDisplayMedia||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+   setError('Screen recording is not supported by this browser. Try a recent version of Chrome or Edge.')
+   return
+  }
+  let screen:MediaStream|undefined
+  let microphone:MediaStream|undefined
+  try{
+   screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+   microphone=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
+   streams.current=[screen,microphone]
+   const combined=new MediaStream([...screen.getVideoTracks(),...microphone.getAudioTracks()])
+   const mimeType=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4'].find(type=>MediaRecorder.isTypeSupported(type))
+   const instance=new MediaRecorder(combined,mimeType?{mimeType}:undefined)
+   chunks.current=[]
+   instance.ondataavailable=event=>{if(event.data.size)chunks.current.push(event.data)}
+   instance.onstop=()=>{
+    const type=instance.mimeType||'video/webm'
+    const file=new Blob(chunks.current,{type})
+    setDownloadUrl(URL.createObjectURL(file))
+    streams.current.forEach(stream=>stream.getTracks().forEach(track=>track.stop()))
+    streams.current=[];setRecording(false)
+   }
+   screen.getVideoTracks()[0]?.addEventListener('ended',stop,{once:true})
+   recorder.current=instance
+   instance.start(1000);setRecording(true)
+  }catch(caught){
+   screen?.getTracks().forEach(track=>track.stop())
+   microphone?.getTracks().forEach(track=>track.stop())
+   streams.current=[]
+   setError(caught instanceof Error&&caught.name==='NotAllowedError'?'Screen or microphone permission was cancelled. Allow both permissions and try again.':'Could not start recording. Check screen and microphone permissions, then try again.')
+  }
+ }
+ const ext=recorder.current?.mimeType.includes('mp4')?'mp4':'webm'
+ return <div className="screen-recorder" aria-live="polite">
+  {recording?<button className="record-button recording" onClick={stop}><Square size={13} fill="currentColor"/>Stop recording</button>:<button className="record-button" onClick={start}><Circle size={13} fill="currentColor"/>Record demo</button>}
+  {downloadUrl&&<a className="record-download" href={downloadUrl} download={`invoiceiq-demo-${new Date().toISOString().slice(0,10)}.${ext}`}><Download size={14}/>Download video</a>}
+  {error&&<span className="record-error" role="alert">{error}</span>}
+ </div>
 }
 
 function NavItem({icon,label,active,count,onClick}:{icon:ReactNode;label:string;active:boolean;count?:number;onClick:()=>void}){
