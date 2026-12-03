@@ -2,7 +2,7 @@ services:
   - type: web
     name: invoiceiq
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
@@ -15,7 +15,3 @@ services:
         sync: false
       - key: MONETARY_TOLERANCE
         value: "5.00"
-    disk:
-      name: invoiceiq-data
-      mountPath: /app/backend/storage
-      sizeGB: 1
