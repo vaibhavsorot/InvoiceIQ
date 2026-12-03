@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: invoiceiq
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////app/backend/storage/invoiceiq.db
+      - key: STORAGE_DIR
+        value: /app/backend/storage
+      - key: FRONTEND_ORIGIN
+        value: https://invoiceiq.onrender.com
+      - key: DEMO_ACCESS_PASSWORD
+        sync: false
+      - key: MONETARY_TOLERANCE
+        value: "5.00"
+    disk:
+      name: invoiceiq-data
+      mountPath: /app/backend/storage
+      sizeGB: 1

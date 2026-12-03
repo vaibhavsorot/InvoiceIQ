@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node and build output
+node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases, uploaded documents, backups, and runtime locks
+backend/*.db
+backend/*.db-*
+backend/backups/
+backend/storage/invoices/*
+!backend/storage/invoices/.gitkeep
+backend/storage/*.lock
+
+# OS/editor files
+.DS_Store
+*.swp
+
+backend/*.lock
+
+ASA Case Study*.pdf
