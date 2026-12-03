@@ -130,12 +130,19 @@ function ScreenRecorder(){
   let screen:MediaStream|undefined
   let microphone:MediaStream|undefined
   try{
-   screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+   screen=await navigator.mediaDevices.getDisplayMedia({
+    video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}},
+    audio:false,
+   })
    microphone=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
    streams.current=[screen,microphone]
    const combined=new MediaStream([...screen.getVideoTracks(),...microphone.getAudioTracks()])
    const mimeType=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4'].find(type=>MediaRecorder.isTypeSupported(type))
-   const instance=new MediaRecorder(combined,mimeType?{mimeType}:undefined)
+   const instance=new MediaRecorder(combined,{
+    ...(mimeType?{mimeType}:{}),
+    videoBitsPerSecond:2_500_000,
+    audioBitsPerSecond:128_000,
+   })
    chunks.current=[]
    instance.ondataavailable=event=>{if(event.data.size)chunks.current.push(event.data)}
    instance.onstop=()=>{
@@ -147,7 +154,7 @@ function ScreenRecorder(){
    }
    screen.getVideoTracks()[0]?.addEventListener('ended',stop,{once:true})
    recorder.current=instance
-   instance.start(1000);setRecording(true)
+   instance.start(2000);setRecording(true)
   }catch(caught){
    screen?.getTracks().forEach(track=>track.stop())
    microphone?.getTracks().forEach(track=>track.stop())
